@@ -1,0 +1,174 @@
+{
+	"info": {
+		"_postman_id": "92706c07-80c1-475d-8c0e-16506ea48780",
+		"name": "MySpotifyTest",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "51074615",
+		"_collection_link": "https://abdulhere-8622287.postman.co/workspace/3e939e51-1930-4d5a-85d6-fb7e0ba5006a/collection/51074615-92706c07-80c1-475d-8c0e-16506ea48780?action=share&source=collection_link&creator=51074615"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": []
+		},
+		{
+			"name": "PublicAPIs",
+			"item": [],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							"console.log(\"Public APIs will use Access Token\");"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "UserAPIs",
+			"item": [],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							"/**\r",
+							" * OAuth 2.0 Access Token Refresh Logic\r",
+							" * Runs only for User APIs (folder-level)\r",
+							" * @author Abdul Rahuman S <sar.abdulrahuman@gmail.com>\r",
+							" */\r",
+							"\r",
+							"// ---- CONFIG ----\r",
+							"const EXPIRY_BUFFER_SECONDS = 60; // safety buffer\r",
+							"const TOKEN_URL = \"https://accounts.spotify.com/api/token\";\r",
+							"\r",
+							"// ---- READ ENV ----\r",
+							"const accessToken = pm.environment.get(\"user_access_token\");\r",
+							"const expiryTime = pm.environment.get(\"token_expiry_time\");\r",
+							"const refreshToken = pm.environment.get(\"refresh_token\");\r",
+							"const clientId = pm.environment.get(\"client_id\");\r",
+							"const clientSecret = pm.environment.get(\"client_secret\");\r",
+							"\r",
+							"const now = Date.now();\r",
+							"\r",
+							"// ---- BASIC GUARDS ----\r",
+							"if (!refreshToken) {\r",
+							"    throw new Error(\"Refresh token is missing. Please re-authorize.\");\r",
+							"}\r",
+							"\r",
+							"if (!clientId || !clientSecret) {\r",
+							"    throw new Error(\"Client ID or Client Secret is missing.\");\r",
+							"}\r",
+							"\r",
+							"// ---- TOKEN STILL VALID? ----\r",
+							"if (accessToken && expiryTime && now < expiryTime) {\r",
+							"    console.log(\"Access token is still valid. No refresh needed.\");\r",
+							"    return;\r",
+							"}\r",
+							"\r",
+							"// ---- REFRESH TOKEN ----\r",
+							"console.log(\"Access token expired or missing. Refreshing...\");\r",
+							"\r",
+							"pm.sendRequest(\r",
+							"    {\r",
+							"        url: TOKEN_URL,\r",
+							"        method: \"POST\",\r",
+							"        header: {\r",
+							"            \"Authorization\": \"Basic \" + btoa(clientId + \":\" + clientSecret),\r",
+							"            \"Content-Type\": \"application/x-www-form-urlencoded\"\r",
+							"        },\r",
+							"        body: {\r",
+							"            mode: \"urlencoded\",\r",
+							"            urlencoded: [\r",
+							"                { key: \"grant_type\", value: \"refresh_token\" },\r",
+							"                { key: \"refresh_token\", value: refreshToken }\r",
+							"            ]\r",
+							"        }\r",
+							"    },\r",
+							"    function (err, res) {\r",
+							"        if (err) {\r",
+							"            throw new Error(\"Token refresh request failed: \" + err);\r",
+							"        }\r",
+							"\r",
+							"        if (res.code !== 200) {\r",
+							"            console.error(\"Refresh token response:\", res.text());\r",
+							"            throw new Error(\"Failed to refresh access token. HTTP \" + res.code);\r",
+							"        }\r",
+							"\r",
+							"        const json = res.json();\r",
+							"\r",
+							"        if (!json.access_token || !json.expires_in) {\r",
+							"            throw new Error(\"Invalid token response from Spotify.\");\r",
+							"        }\r",
+							"\r",
+							"        // ---- STORE NEW TOKEN ----\r",
+							"        const expiresInMs = (json.expires_in - EXPIRY_BUFFER_SECONDS) * 1000;\r",
+							"        const newExpiryTime = Date.now() + expiresInMs;\r",
+							"\r",
+							"        pm.environment.set(\"user_access_token\", json.access_token);\r",
+							"        pm.environment.set(\"token_expiry_time\", newExpiryTime);\r",
+							"\r",
+							"        console.log(\"Access token refreshed successfully.\");\r",
+							"    }\r",
+							");\r",
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}
